@@ -1,0 +1,27 @@
+name: tmp-verify
+on:
+  push:
+    branches: ["deps/security-dotnet"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: ${{ matrix.ref }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ["main", "deps/security-dotnet"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
+      - run: |
+          dotnet build "DynamoDbFusion.sln" -nologo -v q 2>&1 | tail -25; echo "RESULT build ${PIPESTATUS[0]}"
+          dotnet test "DynamoDbFusion.sln" -nologo -v q 2>&1 | grep -E "Passed!|Failed!|error" | tail -8 | sed "s/^/RESULT test /"; echo "RESULT done"
